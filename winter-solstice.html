@@ -1,0 +1,1103 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>冬至将至 · 雪夜冰霜（纯代码实现）</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#04060a;overflow:hidden}
+  body{display:grid;place-items:center;font-family:system-ui,-apple-system,"Microsoft YaHei",sans-serif}
+  .stage{position:relative;width:min(100vw,calc(100vh * 16 / 9));aspect-ratio:16/9;
+         box-shadow:0 24px 80px rgba(0,0,0,.6);transition:transform .42s cubic-bezier(.4,0,.2,1)}
+  .stage.editing{transform-origin:50% 50%}
+  canvas{display:block;width:100%;height:100%}
+  .hud{position:absolute;right:16px;bottom:14px;display:flex;gap:8px;opacity:.18;transition:opacity .35s}
+  .stage:hover .hud{opacity:1}
+  .hud button{
+    appearance:none;border:1px solid rgba(255,255,255,.28);background:rgba(10,18,26,.55);
+    color:#eaf3fa;font-size:12.5px;letter-spacing:.5px;padding:7px 13px;border-radius:999px;
+    cursor:pointer;transition:all .2s
+  }
+  .hud button:hover{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.55)}
+  .tip{position:absolute;left:16px;bottom:16px;font-size:11.5px;letter-spacing:1px;color:rgba(230,242,250,.45);pointer-events:none}
+
+  /* ---------- DIY 改字面板 ---------- */
+  .diy-mask{position:fixed;inset:0;display:none;align-items:flex-end;justify-content:center;
+            background:rgba(3,6,10,.34);z-index:20;padding:22px}
+  .diy-card{width:min(660px,94vw);max-height:76vh;overflow:auto;padding:20px 24px 18px;
+            background:rgba(13,21,29,.96);border:1px solid rgba(255,255,255,.16);
+            border-radius:16px;box-shadow:0 30px 90px rgba(0,0,0,.7);
+            color:#dbe9f3;font-size:13px}
+  .diy-card h3{margin:0 0 4px;font-size:15px;font-weight:600;letter-spacing:1px;color:#f2f8fc}
+  .diy-card .sub{margin:0 0 16px;font-size:11.5px;color:rgba(200,220,234,.55);letter-spacing:.4px}
+  .fld{display:block;margin-bottom:12px}
+  .fld>span{display:block;margin-bottom:6px;font-size:12px;color:rgba(205,224,238,.8);letter-spacing:.5px}
+  .fld input[type=text]{width:100%;padding:9px 11px;background:rgba(255,255,255,.06);
+    border:1px solid rgba(255,255,255,.16);border-radius:9px;color:#eef7fd;font-size:13.5px;
+    outline:none;transition:border-color .18s,background .18s}
+  .fld input[type=text]:focus{border-color:rgba(150,205,240,.75);background:rgba(255,255,255,.1)}
+  .fld.rng{display:flex;align-items:center;gap:12px}
+  .fld.rng>span{margin:0;white-space:nowrap}
+  .fld.rng input[type=range]{flex:1;accent-color:#8dc6e8;height:16px}
+  .fld.rng b{width:34px;text-align:right;font-weight:500;color:#a9cfe6;font-size:12.5px}
+  .fld select{width:100%;padding:9px 11px;background:rgba(255,255,255,.06);
+    border:1px solid rgba(255,255,255,.16);border-radius:9px;color:#eef7fd;font-size:13.5px;
+    outline:none;cursor:pointer;transition:border-color .18s,background .18s}
+  .fld select:focus{border-color:rgba(150,205,240,.75);background:rgba(255,255,255,.1)}
+  .fld select option{background:#101a22;color:#eef7fd}
+  .font-row{display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap}
+  .mini{appearance:none;cursor:pointer;padding:6px 12px;border-radius:8px;font-size:12px;
+    letter-spacing:.4px;border:1px solid rgba(255,255,255,.22);
+    background:rgba(255,255,255,.06);color:#dcecf7;transition:all .18s}
+  .mini:hover{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.45)}
+  .font-state{font-size:11.5px;color:rgba(190,214,230,.6);letter-spacing:.3px}
+  .font-state.ok{color:#8ad3a4}
+  .font-state.warn{color:#e0b477}
+  .diy-note{font-size:11px;color:rgba(180,205,222,.45);margin:2px 0 16px;letter-spacing:.3px}
+  .diy-actions{display:flex;gap:9px;justify-content:flex-end}
+  .diy-actions button{appearance:none;cursor:pointer;padding:8px 16px;border-radius:9px;
+    font-size:12.5px;letter-spacing:.5px;border:1px solid rgba(255,255,255,.22);
+    background:rgba(255,255,255,.06);color:#dcecf7;transition:all .18s}
+  .diy-actions button:hover{background:rgba(255,255,255,.14)}
+  .diy-actions button.primary{background:rgba(140,200,236,.9);color:#07131c;border-color:transparent;font-weight:600}
+  .diy-actions button.primary:hover{background:rgba(170,220,250,1)}
+  #boot{position:fixed;inset:0;display:grid;place-items:center;color:#9fb4c4;font-size:13px;
+        letter-spacing:2px;background:#04060a;z-index:9;transition:opacity .5s}
+  #boot.hide{opacity:0;pointer-events:none}
+  #err{position:fixed;left:0;right:0;top:0;padding:14px 18px;background:#4a1010;color:#ffd9d9;
+       font:12px/1.6 ui-monospace,Consolas,monospace;white-space:pre-wrap;display:none;z-index:10;max-height:50vh;overflow:auto}
+</style>
+</head>
+<body>
+<div id="boot">正在生成画面…</div>
+<div id="err"></div>
+<div class="stage" id="stage">
+  <canvas id="cv"></canvas>
+  <div class="hud">
+    <button id="btnDiy">DIY 改字</button>
+    <button id="btnReplay">重播</button>
+    <button id="btnPng">导出 PNG</button>
+    <button id="btnRec">录制 5s</button>
+  </div>
+  <div class="tip">纯 Canvas 生成 · 无图片素材</div>
+</div>
+
+<div id="diyMask" class="diy-mask">
+  <div class="diy-card">
+    <h3>DIY · 改文字</h3>
+    <p class="sub">直接改，画面实时跟着变；文字太长会自动缩字号，不会溢出画面。</p>
+
+    <label class="fld"><span>主标题（留空格会拉开字距）</span>
+      <input id="fTitle" type="text" maxlength="24" /></label>
+
+    <label class="fld"><span>副标题</span>
+      <input id="fSub" type="text" maxlength="42" /></label>
+
+    <label class="fld"><span>英文签名（自动加两侧短横）</span>
+      <input id="fSign" type="text" maxlength="26" /></label>
+
+    <div class="fld"><span>标题字体</span>
+      <select id="fFont"></select>
+      <div class="font-row">
+        <button type="button" class="mini" id="btnFontFile">上传字体文件</button>
+        <span class="font-state" id="fontState">检测中…</span>
+      </div>
+      <input id="fontInput" type="file" accept=".ttf,.otf" style="display:none" />
+    </div>
+
+    <label class="fld rng"><span>标题字号</span>
+      <input id="fSize" type="range" min="56" max="150" step="1" /><b id="fSizeV">94</b></label>
+
+    <div class="diy-note">改完点「应用并播放」看完整动效；点「恢复默认」回到初始文案。</div>
+
+    <div class="diy-actions">
+      <button id="diyReset">恢复默认</button>
+      <button id="diyCancel">取消</button>
+      <button id="diyApply" class="primary">应用并播放</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =========================================================================
+   冬至将至 · 雪夜冰霜 —— 全部用 Canvas 2D 现场画出来，不用任何图片素材
+
+   性能注意：全文件不使用 ctx.filter（在关闭硬件加速的浏览器上会卡死画面）。
+   所有模糊效果统一用「降采样再放大」实现，即 downsample() 函数。
+   ========================================================================= */
+var CONFIG = {
+  title:      '冬至将至 我与尔',            // 主标题（行楷）
+  subtitle:   '冬至降临 平安喜乐 祝你祝我祝我们', // 副标题（宋体 + 宽字距）
+  signature:  'ZHAIXINGCHEN',              // 底部英文签名
+  titleSize:  94,                           // 主标题字号
+  titleGap:   18,                           // 主标题字间距
+  titleY:     0.455,                        // 主标题垂直位置（0~1 相对高度）
+  bloomStart: 0.9,                          // 第几秒开始「冰霜渐亮」
+  bloomEnd:   3.4,                          // 第几秒亮到最满
+  reveal:     true,                         // 文字是否有入场淡入
+};
+
+var W = 1280, H = 720;
+var cv  = document.getElementById('cv');
+var ctx = cv.getContext('2d');
+// 高分屏最多按 1.5 倍渲染：再高对画质提升很小，但填充像素翻倍
+var DPR = Math.min(window.devicePixelRatio || 1, 1.5);
+cv.width  = Math.round(W * DPR);
+cv.height = Math.round(H * DPR);
+
+/* ---------------------------- 小工具 ---------------------------- */
+function clamp(v,a,b){ return v<a?a:v>b?b:v; }
+function mulberry32(a){
+  return function(){
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    var t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function hash2(x,y,s){ var n = Math.sin(x*127.1 + y*311.7 + s*13.7)*43758.5453; return n - Math.floor(n); }
+function sm(t){ return t*t*(3-2*t); }
+function vnoise(x,y,s){
+  var xi = Math.floor(x), yi = Math.floor(y), xf = x-xi, yf = y-yi;
+  var a = hash2(xi,yi,s),     b = hash2(xi+1,yi,s);
+  var c = hash2(xi,yi+1,s),   d = hash2(xi+1,yi+1,s);
+  var u = sm(xf), v = sm(yf);
+  return (a*(1-u)+b*u)*(1-v) + (c*(1-u)+d*u)*v;
+}
+function fbm(x,y,s,oct){
+  oct = oct || 4;
+  var v=0, amp=.5, f=1;
+  for(var i=0;i<oct;i++){ v += amp*vnoise(x*f,y*f,s+i*17); f*=2; amp*=.5; }
+  return v;
+}
+function makeCanvas(w,h){
+  var c = document.createElement('canvas');
+  c.width = Math.round(w); c.height = Math.round(h);
+  return c;
+}
+/* 核心：降采样 → 放大，等效柔和模糊。不用 ctx.filter，任何浏览器都不卡 */
+function downsample(src, factor){
+  var w = Math.max(4, Math.round(src.width  * factor));
+  var h = Math.max(4, Math.round(src.height * factor));
+  var s = makeCanvas(w,h);
+  var g = s.getContext('2d');
+  g.imageSmoothingEnabled = true;
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(src, 0, 0, w, h);
+  return s;
+}
+
+/* --------------------- 雪花晶体（六角分枝） --------------------- */
+function drawCrystal(g, x, y, r, rot, color, lwK){
+  lwK = lwK || 0.045;
+  g.save();
+  g.translate(x,y); g.rotate(rot);
+  g.strokeStyle = color;
+  g.lineCap = 'round';
+  g.lineWidth = Math.max(.7, r*lwK);
+  for(var a=0;a<6;a++){
+    g.save(); g.rotate(a*Math.PI/3);
+    g.beginPath(); g.moveTo(0,0); g.lineTo(0,-r); g.stroke();
+    for(var ti=0; ti<3; ti++){
+      var t  = [0.30,0.52,0.74][ti];
+      var bl = r*(0.30 - 0.10*t);
+      for(var si=0; si<2; si++){
+        var sgn = si ? 1 : -1;
+        g.save(); g.translate(0,-r*t); g.rotate(sgn*Math.PI/3);
+        g.beginPath(); g.moveTo(0,0); g.lineTo(0,-bl); g.stroke();
+        g.save(); g.translate(0,-bl); g.rotate(sgn*Math.PI/4.5);
+        g.lineWidth *= .8;
+        g.beginPath(); g.moveTo(0,0); g.lineTo(0,-bl*.5); g.stroke();
+        g.restore();
+        g.restore();
+      }
+    }
+    g.save(); g.translate(0,-r);
+    for(var k=0;k<2;k++){
+      g.save(); g.rotate((k?1:-1)*Math.PI/6);
+      g.beginPath(); g.moveTo(0,0); g.lineTo(0,-r*0.14); g.stroke();
+      g.restore();
+    }
+    g.restore();
+    g.restore();
+  }
+  g.beginPath();
+  for(var j=0;j<6;j++){
+    var ang = j*Math.PI/3;
+    var px = Math.cos(ang)*r*0.10, py = Math.sin(ang)*r*0.10;
+    j ? g.lineTo(px,py) : g.moveTo(px,py);
+  }
+  g.closePath(); g.stroke();
+  g.restore();
+}
+
+/* --------------------- 背景层 A：暗夜 + 雪花簇边框 --------------------- */
+function buildDarkLayer(){
+  var c = makeCanvas(W,H), g = c.getContext('2d');
+  g.fillStyle = '#04060a'; g.fillRect(0,0,W,H);
+
+  // 中心微亮的薄雾
+  var haze = g.createRadialGradient(W/2, H*0.48, 10, W/2, H*0.48, H*0.66);
+  haze.addColorStop(0,'rgba(122,134,144,0.17)');
+  haze.addColorStop(.5,'rgba(58,68,78,0.07)');
+  haze.addColorStop(1,'rgba(0,0,0,0)');
+  g.fillStyle = haze; g.fillRect(0,0,W,H);
+
+  var rnd = mulberry32(20260);
+
+  // 第一组：清晰雪花（全分辨率画，之后降采样获得柔焦）
+  var A = makeCanvas(W,H), ga = A.getContext('2d');
+  for(var i=0;i<74;i++){
+    var edge = i % 4, band = 128, x, y;
+    if(edge===0){      x = rnd()*W;             y = -38 + rnd()*band; }
+    else if(edge===1){ x = rnd()*W;             y = H + 38 - rnd()*band; }
+    else if(edge===2){ x = -38 + rnd()*band;    y = rnd()*H; }
+    else {             x = W + 38 - rnd()*band; y = rnd()*H; }
+    ga.globalAlpha = 0.10 + rnd()*0.26;
+    drawCrystal(ga, x, y, 18 + rnd()*62, rnd()*Math.PI*2, '#ffffff', 0.045);
+  }
+
+  // 第二组：更大更虚的雪花，做景深
+  var B = makeCanvas(W,H), gb = B.getContext('2d');
+  for(var m=0;m<26;m++){
+    var e2 = m % 4, x2, y2;
+    if(e2===0){      x2 = rnd()*W;             y2 = -60 + rnd()*70; }
+    else if(e2===1){ x2 = rnd()*W;             y2 = H + 60 - rnd()*70; }
+    else if(e2===2){ x2 = -60 + rnd()*70;      y2 = rnd()*H; }
+    else {           x2 = W + 60 - rnd()*70;   y2 = rnd()*H; }
+    gb.globalAlpha = 0.10 + rnd()*0.22;
+    drawCrystal(gb, x2, y2, 60 + rnd()*80, rnd()*Math.PI*2, '#ffffff', 0.04);
+  }
+
+  g.globalAlpha = 1; g.drawImage(downsample(A, 0.32), 0, 0, W, H);
+  g.globalAlpha = 1; g.drawImage(downsample(B, 0.13), 0, 0, W, H);
+  return c;
+}
+
+/* --------------------- 背景层 B：冰霜窗纹 --------------------- */
+/* 霜蕨：递归分枝的冰晶枝条 */
+function dendrite(g, x, y, len, ang, alpha, lw, depth, rnd){
+  var ex = x + Math.cos(ang)*len, ey = y + Math.sin(ang)*len;
+  g.strokeStyle = 'rgba(255,255,255,' + alpha + ')';
+  g.lineWidth = lw;
+  g.beginPath(); g.moveTo(x,y); g.lineTo(ex,ey); g.stroke();
+  if(depth <= 0) return;
+  var n = 2 + Math.floor(rnd()*2);
+  for(var i=0;i<n;i++){
+    var t  = 0.18 + rnd()*0.78;
+    var bx = x + (ex-x)*t, by = y + (ey-y)*t;
+    var dir = rnd() > 0.5 ? 1 : -1;
+    dendrite(g, bx, by, len*(0.26 + rnd()*0.32),
+             ang + dir*(0.5 + rnd()*0.55),
+             alpha*0.86, lw*0.68, depth-1, rnd);
+  }
+}
+function scatterFrost(g, rnd, o){
+  g.lineCap = 'round';
+  for(var i=0;i<o.count;i++){
+    var x, y;
+    if(o.band === 0){
+      x = rnd()*W; y = rnd()*H;
+    } else {
+      var edge = Math.floor(rnd()*4);
+      if(edge===0){      x = rnd()*W;                     y = -o.band*0.35 + rnd()*o.band; }
+      else if(edge===1){ x = rnd()*W;                     y = H + o.band*0.35 - rnd()*o.band; }
+      else if(edge===2){ x = -o.band*0.35 + rnd()*o.band; y = rnd()*H; }
+      else {             x = W + o.band*0.35 - rnd()*o.band; y = rnd()*H; }
+    }
+    dendrite(g, x, y, o.lenMin + rnd()*(o.lenMax-o.lenMin),
+             rnd()*Math.PI*2,
+             o.alphaMin + rnd()*(o.alphaMax-o.alphaMin),
+             o.lwMin + rnd()*(o.lwMax-o.lwMin),
+             o.depth, rnd);
+  }
+}
+
+function buildFrostLayer(){
+  var c = makeCanvas(W,H), g = c.getContext('2d');
+  var rnd = mulberry32(7788);
+
+  // 1. 底色
+  var lg = g.createLinearGradient(0,0,W*0.45,H);
+  lg.addColorStop(0,   '#f4fbfe');
+  lg.addColorStop(0.40,'#cbdfe9');
+  lg.addColorStop(0.75,'#9bb2c0');
+  lg.addColorStop(1,   '#7c93a3');
+  g.fillStyle = lg; g.fillRect(0,0,W,H);
+
+  // 2. 整幅底纹：细密霜蕨（画在独立层，再降采样融合）
+  var S = makeCanvas(W,H), gs = S.getContext('2d');
+  scatterFrost(gs, rnd, {
+    count: 340, band: 0, alphaMin: 0.035, alphaMax: 0.10,
+    lenMin: 18, lenMax: 70, depth: 2, lwMin: 0.6, lwMax: 1.6
+  });
+  g.globalAlpha = 0.85;
+  g.drawImage(downsample(S, 0.22), 0, 0, W, H);
+  g.globalAlpha = 1;
+
+  // 3. 分形噪声 → 冰面斑驳
+  var nw = 200, nh = 112;
+  var nc = makeCanvas(nw, nh), nctx = nc.getContext('2d');
+  var img = nctx.createImageData(nw, nh);
+  for(var y=0;y<nh;y++){
+    for(var x=0;x<nw;x++){
+      var big  = fbm(x/13, y/13, 3.1, 5);
+      var fine = fbm(x/3.4, y/3.4, 8.7, 3);
+      var v = clamp(big*0.82 + fine*0.34, 0, 1);
+      var i4 = (y*nw + x) * 4;
+      var s = 250 - v*105;
+      img.data[i4]   = s * 0.97;
+      img.data[i4+1] = s;
+      img.data[i4+2] = clamp(s*1.03, 0, 255);
+      img.data[i4+3] = 255;
+    }
+  }
+  nctx.putImageData(img,0,0);
+  g.save();
+  g.globalAlpha = 0.9;
+  g.globalCompositeOperation = 'multiply';
+  g.imageSmoothingEnabled = true;
+  g.drawImage(nc, 0, 0, W, H);          // 小图放大本身就是平滑的
+  g.restore();
+
+  // 4. 中心压暗 + 四周提亮
+  var rg = g.createRadialGradient(W/2, H*0.47, H*0.07, W/2, H*0.52, H*1.02);
+  rg.addColorStop(0,   'rgba(34,48,58,0.86)');
+  rg.addColorStop(0.30,'rgba(52,70,82,0.68)');
+  rg.addColorStop(0.55,'rgba(96,120,136,0.34)');
+  rg.addColorStop(0.78,'rgba(178,203,218,0.14)');
+  rg.addColorStop(1,   'rgba(246,253,255,0.70)');
+  g.fillStyle = rg; g.fillRect(0,0,W,H);
+
+  // 5. 边缘高频白霜
+  var E = makeCanvas(W,H), ge = E.getContext('2d');
+  scatterFrost(ge, rnd, {
+    count: 380, band: 230, alphaMin: 0.16, alphaMax: 0.5,
+    lenMin: 14, lenMax: 62, depth: 3, lwMin: 0.7, lwMax: 2.2
+  });
+  g.drawImage(downsample(E, 0.5), 0, 0, W, H);
+
+  // 6. 更外圈大尺度霜枝
+  var F = makeCanvas(W,H), gf = F.getContext('2d');
+  scatterFrost(gf, rnd, {
+    count: 110, band: 95, alphaMin: 0.22, alphaMax: 0.6,
+    lenMin: 30, lenMax: 95, depth: 2, lwMin: 1.0, lwMax: 2.8
+  });
+  g.drawImage(downsample(F, 0.28), 0, 0, W, H);
+
+  // 7. 四角白色雾化
+  var corners = g.createRadialGradient(W/2, H*0.5, H*0.42, W/2, H*0.5, H*1.16);
+  corners.addColorStop(0, 'rgba(255,255,255,0)');
+  corners.addColorStop(1, 'rgba(250,254,255,0.85)');
+  g.fillStyle = corners; g.fillRect(0,0,W,H);
+
+  return c;
+}
+
+/* --------------------- 雪花粒子精灵 --------------------- */
+/* 小尺寸画一次再放大 = 天然虚焦光斑 */
+function makeFlakeSprite(px, blurFactor, color){
+  var s = px * 3;
+  var c = makeCanvas(s, s);
+  var g = c.getContext('2d');
+  g.translate(s/2, s/2);
+  drawCrystal(g, 0, 0, px*0.42, 0, color, 0.05);
+  return downsample(c, blurFactor);
+}
+
+var SPRITE = {
+  bokehBig:   makeFlakeSprite(120, 0.30, 'rgba(255,255,255,0.95)'),
+  bokehSmall: makeFlakeSprite(76,  0.38, 'rgba(255,255,255,0.95)'),
+};
+
+/* ---------------------------- 雪 ---------------------------- */
+var rndSnow = mulberry32(424242);
+var snow = [];
+for(var si=0; si<210; si++){
+  var z = rndSnow();
+  var near = z > 0.905;
+  snow.push({
+    x: rndSnow()*W,
+    y: rndSnow()*H,
+    z: z,
+    r: near ? 0 : (0.55 + z*2.3),
+    vy: 10 + z*z*62,
+    amp: 4 + z*22,
+    freq: 0.25 + rndSnow()*0.7,
+    phase: rndSnow()*Math.PI*2,
+    a: near ? 0.07 + rndSnow()*0.13 : 0.22 + z*0.62,
+    star: z > 0.62 && !near,
+    spin: rndSnow()*Math.PI*2,
+    spinV: (rndSnow()-.5)*0.5,
+    size: near ? (68 + rndSnow()*95) : 0,
+    sprite: near ? (rndSnow() > 0.5 ? SPRITE.bokehBig : SPRITE.bokehSmall) : null
+  });
+}
+
+function updateSnow(dt, t){
+  for(var i=0;i<snow.length;i++){
+    var p = snow[i];
+    p.y += p.vy * dt;
+    p.x += Math.sin(t*p.freq + p.phase) * p.amp * dt;
+    p.spin += p.spinV * dt;
+    if(p.y > H + 90){ p.y = -90; p.x = rndSnow()*W; }
+    if(p.x < -120) p.x = W + 100;
+    if(p.x > W + 120) p.x = -100;
+  }
+}
+
+function drawSnow(){
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for(var i=0;i<snow.length;i++){
+    var p = snow[i];
+    if(p.z > 0.905) continue;
+    ctx.globalAlpha = p.a;
+    ctx.fillStyle = '#ffffff';
+    if(p.star){
+      var r = p.r;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 0.85;
+      ctx.beginPath();
+      for(var a=0;a<3;a++){
+        var ang = a*Math.PI/3 + p.spin;
+        ctx.moveTo(p.x - Math.cos(ang)*r*2.1, p.y - Math.sin(ang)*r*2.1);
+        ctx.lineTo(p.x + Math.cos(ang)*r*2.1, p.y + Math.sin(ang)*r*2.1);
+      }
+      ctx.stroke();
+    } else {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, 6.2832);
+      ctx.fill();
+    }
+  }
+  for(var j=0;j<snow.length;j++){
+    var q = snow[j];
+    if(q.z <= 0.905) continue;
+    ctx.globalAlpha = q.a;
+    var sz = q.size;
+    ctx.save();
+    ctx.translate(q.x, q.y);
+    ctx.rotate(q.spin);
+    ctx.drawImage(q.sprite, -sz/2, -sz/2, sz, sz);
+    ctx.restore();
+  }
+  ctx.restore();
+  ctx.globalAlpha = 1;
+}
+
+/* ---------------------------- 心形微光 ---------------------------- */
+function heartPath(g, cx, cy, s){
+  g.beginPath();
+  g.moveTo(cx, cy + s*0.30);
+  g.bezierCurveTo(cx - s*0.52, cy - s*0.10, cx - s*0.62, cy - s*0.72, cx - s*0.28, cy - s*0.74);
+  g.bezierCurveTo(cx - s*0.07, cy - s*0.755, cx, cy - s*0.56, cx, cy - s*0.44);
+  g.bezierCurveTo(cx, cy - s*0.56, cx + s*0.07, cy - s*0.755, cx + s*0.28, cy - s*0.74);
+  g.bezierCurveTo(cx + s*0.62, cy - s*0.72, cx + s*0.52, cy - s*0.10, cx, cy + s*0.30);
+  g.closePath();
+}
+/* 直接画在小画布上再放大 → 边缘自然是柔的，无需模糊滤镜 */
+function buildHeartSprite(){
+  var S = 58;
+  var c = makeCanvas(S, S);
+  var g = c.getContext('2d');
+  var k = S / 940;
+  g.translate(S/2, S/2);
+  g.scale(k, k);
+  heartPath(g, 0, 0, 430);
+  var rg = g.createRadialGradient(0, -80, 10, 0, 0, 330);
+  rg.addColorStop(0,   'rgba(228,242,252,1)');
+  rg.addColorStop(0.5, 'rgba(196,218,234,0.7)');
+  rg.addColorStop(1,   'rgba(170,196,218,0)');
+  g.fillStyle = rg;
+  g.fill();
+  return c;
+}
+
+/* ---------------------------- 文字 ---------------------------- */
+var FALLBACK_TITLE = '"STXingkai","华文行楷","STKaiti","楷体","KaiTi",serif';
+
+/* 可选标题字体。stack 里第一项是本页内部族名 HHBY（由字体文件动态注册），
+   第二项是系统字体名，所以「装进系统」和「上传文件」两种方式都能命中。 */
+var FONT_OPTIONS = [
+  { id:'xingkai',label:'华文行楷',         stack:FALLBACK_TITLE },
+  { id:'kaiti',  label:'楷体',             stack:'"STKaiti","楷体","KaiTi",serif' },
+  { id:'lemiao', label:'汉仪乐喵体',       stack:'"汉仪乐喵体简","汉仪乐喵体",' + FALLBACK_TITLE },
+  { id:'luobo',  label:'汉仪萝卜体',       stack:'"汉仪萝卜体简","汉仪萝卜体",' + FALLBACK_TITLE },
+  { id:'liehuo', label:'Aa 烈焰隶书',      stack:'"Aa烈焰隶书",' + FALLBACK_TITLE }
+];
+
+var TITLE_FONT = FONT_OPTIONS[0].stack;   // 默认就用禾欢笔韵（找不到时自动退到行楷）
+var currentFontId = 'hhby';
+var SUB_FONT   = '"STSong","宋体","SimSun","Songti SC",serif';
+var SIGN_FONT  = '"Optima","Palatino Linotype","Times New Roman",serif';
+
+/* ---- 禾欢笔韵字体文件接入 ----
+   三条路径，任一条成功即可：
+   1) IndexedDB 里存过的字体文件（上次上传过）
+   2) 页面同级 fonts/ 目录里的字体文件（放进去就永久生效）
+   3) 系统装了这个字体（直接用字体名命中，无需文件）
+   注意：字体必须 load 完才能量字宽，否则排版会按退回字体算，尺寸是错的。 */
+var FONT_FAMILY = 'HHBY';
+var FONT_URLS = [
+  'fonts/禾欢笔韵.woff2', '禾欢笔韵.woff2', 'fonts/禾欢笔韵.ttf', 'fonts/禾欢笔韵.otf', '禾欢笔韵.ttf'
+];
+var fontReady = false;     // 字体文件是否已注册到本页
+var loadedFace = null;
+var probeCtx = null;
+
+/* 判断字体名是否真的存在于系统（宽度和「不存在的字体」做对比） */
+function systemHasFont(name){
+  try{
+    if(!probeCtx) probeCtx = document.createElement('canvas').getContext('2d');
+    var s = '禾欢笔韵测试';
+    probeCtx.font = '64px "NoSuchFont__ZZZ"';
+    var w0 = probeCtx.measureText(s).width;
+    probeCtx.font = '64px "' + name + '","NoSuchFont__ZZZ"';
+    var w1 = probeCtx.measureText(s).width;
+    return Math.abs(w1 - w0) > 0.5;
+  }catch(e){ return false; }
+}
+
+function loadFontFromUrl(url){
+  return new Promise(function(res, rej){
+    if(!window.FontFace) return rej(new Error('浏览器不支持 FontFace'));
+    var f = new FontFace(FONT_FAMILY, 'url("' + url + '")');
+    f.load().then(function(face){
+      document.fonts.add(face); loadedFace = face; fontReady = true; res(face);
+    }, rej);
+  });
+}
+
+function applyFontFace(face, buf){
+  if(loadedFace){ try{ document.fonts.delete(loadedFace); }catch(e){} }
+  document.fonts.add(face); loadedFace = face; fontReady = true;
+  if(buf) idbPut('hhby', buf);          // 存一份，下次打开自动加载
+}
+
+function loadFontFromBuffer(buf){
+  return new Promise(function(res, rej){
+    if(!window.FontFace) return rej(new Error('浏览器不支持 FontFace'));
+    var f = new FontFace(FONT_FAMILY, buf);
+    f.load().then(function(face){ applyFontFace(face, buf); res(face); }, rej);
+  });
+}
+
+function tryAutoFont(i){
+  if(i >= FONT_URLS.length) return Promise.reject(new Error('no font file'));
+  return loadFontFromUrl(FONT_URLS[i]).then(
+    function(face){ return face; },
+    function(){ return tryAutoFont(i + 1); }
+  );
+}
+
+/* 极简 IndexedDB 读写：只存一个 ArrayBuffer，失败就静默降级 */
+function idbOpen(){
+  return new Promise(function(res, rej){
+    if(!window.indexedDB) return rej(new Error('no idb'));
+    var r = indexedDB.open('ws_font_store', 1);
+    r.onupgradeneeded = function(){ try{ r.result.createObjectStore('fonts'); }catch(e){} };
+    r.onsuccess = function(){ res(r.result); };
+    r.onerror   = function(){ rej(r.error); };
+  });
+}
+function idbPut(k, v){
+  return idbOpen().then(function(db){
+    return new Promise(function(res, rej){
+      var tx = db.transaction('fonts', 'readwrite');
+      tx.objectStore('fonts').put(v, k);
+      tx.oncomplete = function(){ res(); };
+      tx.onerror    = function(){ rej(tx.error); };
+    });
+  })['catch'](function(){});
+}
+function idbGet(k){
+  return idbOpen().then(function(db){
+    return new Promise(function(res, rej){
+      var tx = db.transaction('fonts', 'readonly');
+      var q  = tx.objectStore('fonts').get(k);
+      q.onsuccess = function(){ res(q.result); };
+      q.onerror   = function(){ rej(q.error); };
+    });
+  });
+}
+
+/* 字体就绪后重排文字（字宽变了，字号和字距都要重算） */
+function refreshAfterFont(){
+  if(textSprite) textSprite = buildTextSprite();
+  updateFontState();
+}
+
+function updateFontState(){
+  var el = document.getElementById('fontState');
+  if(!el) return;
+  if(currentFontId !== 'hhby'){
+    el.className = 'font-state';
+    el.textContent = '当前使用：' + (function(){
+      for(var i=0;i<FONT_OPTIONS.length;i++) if(FONT_OPTIONS[i].id === currentFontId) return FONT_OPTIONS[i].label;
+      return currentFontId;
+    })();
+    return;
+  }
+  if(fontReady){ el.className = 'font-state ok'; el.textContent = '禾欢笔韵 已加载 ✓'; return; }
+  if(systemHasFont('禾欢笔韵')){ el.className = 'font-state ok'; el.textContent = '禾欢笔韵 已安装 ✓'; return; }
+  el.className = 'font-state warn';
+  el.textContent = '未找到禾欢笔韵 · 上传 .ttf 或放入 fonts 文件夹';
+}
+
+function applyFont(id){
+  var opt = null;
+  for(var i=0;i<FONT_OPTIONS.length;i++) if(FONT_OPTIONS[i].id === id) opt = FONT_OPTIONS[i];
+  if(!opt) opt = FONT_OPTIONS[0];
+  currentFontId = opt.id;
+  TITLE_FONT = opt.stack;
+  try{ localStorage.setItem('ws_font', currentFontId); }catch(e){}
+  var sel = document.getElementById('fFont');
+  if(sel) sel.value = currentFontId;
+  if(textSprite) textSprite = buildTextSprite();
+  updateFontState();
+}
+
+/* 启动时把字体找出来：缓存 → fonts 目录 → 系统字体，逐级尝试 */
+function initFont(){
+  var saved = null;
+  try{ saved = localStorage.getItem('ws_font'); }catch(e){}
+  applyFont(saved || 'hhby');
+
+  idbGet('hhby').then(function(buf){
+    if(!buf) return Promise.reject(new Error('empty'));
+    return loadFontFromBuffer(buf);
+  }).then(function(){
+    refreshAfterFont();
+  }, function(){
+    return tryAutoFont(0).then(function(){
+      refreshAfterFont();
+    }, function(){
+      refreshAfterFont();   // 都没有：用系统字体兜底
+    });
+  });
+}
+
+var titleChars = CONFIG.title.split('');
+var T_SIZE = CONFIG.titleSize;   // 实际字号（内容太长时会自动收）
+var T_GAP  = CONFIG.titleGap;
+var T_WIDTHS = [], T_TOTAL = 0;
+
+/* 排版主标题：按画布宽度自动缩字号，保证永不溢出 */
+function layoutTitle(g){
+  if(!titleChars.length) titleChars = [' '];
+  var maxW = W * 0.80;
+  var size = CONFIG.titleSize;
+  var gap  = CONFIG.titleGap;
+
+  for(var iter=0; iter<24; iter++){
+    g.font = size + 'px ' + TITLE_FONT;
+    var total = 0, ws = [];
+    for(var i=0;i<titleChars.length;i++){
+      var w = titleChars[i] === ' ' ? size*0.28 : g.measureText(titleChars[i]).width;
+      ws.push(w); total += w;
+    }
+    total += gap * (titleChars.length - 1);
+
+    if(total <= maxW || size <= 22){
+      T_SIZE = size; T_GAP = gap; T_WIDTHS = ws; T_TOTAL = total;
+      return;
+    }
+    var k = maxW / total;
+    size = Math.max(22, size * k);
+    gap  = Math.max(2,  gap  * k);
+  }
+}
+
+function paintTitle(g, alpha, rise){
+  if(alpha <= 0.001) return;
+  var cy = H*CONFIG.titleY;
+  var x  = W/2 - T_TOTAL/2;
+
+  g.save();
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.font = T_SIZE + 'px ' + TITLE_FONT;
+
+  // 第一遍：外发光
+  g.save();
+  g.globalCompositeOperation = 'lighter';
+  g.globalAlpha = alpha * 0.42;
+  g.shadowColor = 'rgba(210,236,252,0.95)';
+  g.shadowBlur = 30;
+  g.fillStyle = 'rgba(240,250,255,0.55)';
+  var x1 = x, r1 = mulberry32(9001);
+  for(var i=0;i<titleChars.length;i++){
+    var ch = titleChars[i], w = T_WIDTHS[i];
+    var jx = (r1()-.5)*5, jy = (r1()-.5)*7, jr = (r1()-.5)*0.03;
+    if(ch !== ' '){
+      g.save();
+      g.translate(x1 + w/2 + jx, cy + rise + jy);
+      g.rotate(jr);
+      g.fillText(ch, 0, 0);
+      g.restore();
+    }
+    x1 += w + T_GAP;
+  }
+  g.restore();
+
+  // 第二遍：笔画本体
+  var r2 = mulberry32(9001);
+  g.globalAlpha = alpha;
+  g.shadowColor = 'rgba(220,242,255,0.85)';
+  g.shadowBlur = 9;
+  g.fillStyle = '#ffffff';
+  for(var j=0;j<titleChars.length;j++){
+    var ch2 = titleChars[j], w2 = T_WIDTHS[j];
+    var jx2 = (r2()-.5)*5, jy2 = (r2()-.5)*7, jr2 = (r2()-.5)*0.03;
+    if(ch2 !== ' '){
+      g.save();
+      g.translate(x + w2/2 + jx2, cy + rise + jy2);
+      g.rotate(jr2);
+      g.fillText(ch2, 0, 0);
+      g.restore();
+    }
+    x += w2 + T_GAP;
+  }
+  g.restore();
+}
+
+/* 宽字距排版：先量再自动缩放，返回可复用的排好的结果 */
+function fitTracked(g, text, weight, family, size, tracking, maxW){
+  var chars = text.split('');
+  var s = size, tk = tracking, ws = [], total = 0;
+
+  for(var iter=0; iter<20; iter++){
+    g.font = weight + ' ' + s + 'px ' + family;
+    ws = []; total = 0;
+    for(var i=0;i<chars.length;i++){
+      var w = chars[i] === ' ' ? s*0.5 : g.measureText(chars[i]).width;
+      ws.push(w); total += w;
+    }
+    total += tk * (chars.length - 1);
+    if(total <= maxW || s <= 11) break;
+    var k = maxW / total;
+    s  = Math.max(11, s * k);
+    tk = Math.max(2,  tk * Math.sqrt(k));
+  }
+  return { size: s, tracking: tk, ws: ws, total: total };
+}
+
+function drawFitted(g, fit, text, cx, cy, weight, family, alpha, glow){
+  var chars = text.split('');
+  var x = cx - fit.total/2;
+  g.save();
+  g.font = weight + ' ' + fit.size + 'px ' + family;
+  g.textBaseline = 'middle';
+  g.textAlign = 'left';
+  g.globalAlpha = alpha;
+  g.fillStyle = '#ffffff';
+  if(glow){ g.shadowColor = 'rgba(215,238,252,0.9)'; g.shadowBlur = glow; }
+  for(var i=0;i<chars.length;i++){
+    if(chars[i] !== ' ') g.fillText(chars[i], x, cy);
+    x += fit.ws[i] + fit.tracking;
+  }
+  g.restore();
+}
+
+function paintSubtitle(g, alpha, rise){
+  if(alpha <= 0.001) return;
+  var f1 = fitTracked(g, CONFIG.subtitle, '500', SUB_FONT, 21, 9, W*0.84);
+  drawFitted(g, f1, CONFIG.subtitle, W/2, H*0.705 + rise, '500', SUB_FONT, alpha*0.94, 10);
+
+  var sign = '-' + CONFIG.signature + '-';
+  var f2 = fitTracked(g, sign, '400', SIGN_FONT, 14, 8.5, W*0.72);
+  drawFitted(g, f2, sign, W/2, H*0.788 + rise, '400', SIGN_FONT, alpha*0.8, 8);
+}
+
+/* 文字整层预渲染成一张图：每帧只贴图，不再有逐字阴影计算 */
+function buildTextSprite(){
+  var c = makeCanvas(W*DPR, H*DPR);
+  var g = c.getContext('2d');
+  g.scale(DPR, DPR);
+  titleChars = CONFIG.title.split('');   // 内容变了要重新量
+  layoutTitle(g);
+  paintTitle(g, 1, 0);
+  paintSubtitle(g, 1, 0);
+  return c;
+}
+
+/* ---------------------------- 主循环 ---------------------------- */
+var darkLayer, frostLayer, heartSprite, textSprite;
+var startTime = performance.now();
+var lastTime  = startTime;
+var frozen    = null;
+
+function bloomAt(t){
+  var p = clamp((t - CONFIG.bloomStart) / (CONFIG.bloomEnd - CONFIG.bloomStart), 0, 1);
+  return p*p*(3-2*p);
+}
+function revealAt(t){
+  if(!CONFIG.reveal) return 1;
+  var p = clamp(t / 0.55, 0, 1);
+  return p*p*(3-2*p);
+}
+
+function render(now){
+  var t = (now - startTime)/1000;
+  if(frozen !== null) t = frozen;
+  var dt = Math.min(0.05, (now - lastTime)/1000);
+  lastTime = now;
+
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.clearRect(0,0,W,H);
+
+  // 1) 暗夜底
+  ctx.drawImage(darkLayer, 0, 0, W, H);
+
+  // 2) 冰霜渐亮
+  var b = bloomAt(t);
+  if(b > 0){
+    ctx.globalAlpha = b;
+    ctx.drawImage(frostLayer, 0, 0, W, H);
+    ctx.globalAlpha = 1;
+  }
+
+  // 3) 心形微光
+  var hs = 940 * (1 + 0.012*Math.sin(t*1.1));
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.globalAlpha = 0.065 + 0.014*Math.sin(t*1.1);
+  ctx.drawImage(heartSprite, W/2 - hs/2, H*0.455 - hs/2, hs, hs);
+  ctx.restore();
+
+  // 4) 雪
+  updateSnow(dt, t);
+  drawSnow();
+
+  // 5) 文字
+  var rv = revealAt(t);
+  if(rv > 0.001){
+    ctx.globalAlpha = rv;
+    ctx.drawImage(textSprite, 0, (1-rv)*20, W, H);
+    ctx.globalAlpha = 1;
+  }
+
+  requestAnimationFrame(render);
+}
+
+/* ---------------------------- 启动 ---------------------------- */
+function boot(){
+  try{
+    // 先让浏览器把「正在生成画面…」画出来，再做重活
+    setTimeout(function(){
+      try{
+        var t0 = performance.now();
+
+        darkLayer  = buildDarkLayer();
+        frostLayer = buildFrostLayer();
+        heartSprite= buildHeartSprite();
+        textSprite = buildTextSprite();
+        initFont();          // 字体异步加载，就绪后会自己重排文字
+
+        ctx.setTransform(DPR,0,0,DPR,0,0);
+        render(performance.now());
+
+        var el = document.getElementById('boot');
+        el.classList.add('hide');
+        setTimeout(function(){ el.style.display='none'; }, 600);
+        if(window.console) console.log('build ms:', Math.round(performance.now()-t0));
+      }catch(e){ showErr(e); }
+    }, 40);
+  }catch(e){ showErr(e); }
+}
+function showErr(e){
+  var box = document.getElementById('err');
+  box.style.display = 'block';
+  box.textContent = '出错了：' + (e && e.stack ? e.stack : e) + '\n\n浏览器：' + navigator.userAgent;
+  var el = document.getElementById('boot');
+  if(el) el.classList.add('hide');
+}
+window.onerror = function(msg, src, line, col, err){ showErr(err || msg); };
+
+/* ---------------------------- DIY 改字 ---------------------------- */
+var DEFAULTS = {
+  title: CONFIG.title,
+  subtitle: CONFIG.subtitle,
+  signature: CONFIG.signature,
+  titleSize: CONFIG.titleSize
+};
+var editTimer = null;
+var $ = function(id){ return document.getElementById(id); };
+
+/* 把面板里的值写回 CONFIG，并重建文字贴图（很快，几十毫秒） */
+function applyDiy(){
+  var t = $('fTitle').value.trim();
+  var s = $('fSub').value.trim();
+  var g = $('fSign').value.trim();
+  CONFIG.title     = t || DEFAULTS.title;
+  CONFIG.subtitle  = s || '';
+  CONFIG.signature = g || '';
+  CONFIG.titleSize = parseInt($('fSize').value, 10) || DEFAULTS.titleSize;
+  $('fSizeV').textContent = CONFIG.titleSize;
+  textSprite = buildTextSprite();
+}
+
+function scheduleDiy(){
+  if(editTimer) clearTimeout(editTimer);
+  editTimer = setTimeout(applyDiy, 120);
+}
+
+/* 编辑态：把画面缩到面板上方，保证整幅构图可见 */
+function layoutEditing(){
+  var stage = $('stage');
+  if($('diyMask').style.display !== 'flex'){
+    stage.style.transform = '';
+    return;
+  }
+  var card = document.querySelector('.diy-card');
+  var vw = window.innerWidth, vh = window.innerHeight;
+  var ph = card.offsetHeight + 46;
+  var availH = vh - ph - 14;
+  var availW = vw - 28;
+  var sh = stage.offsetHeight, sw = stage.offsetWidth;
+  var k = Math.min(0.92, availH / sh, availW / sw);
+  if(k < 0.18) k = 0.18;
+  var dy = 12 - (vh/2 - sh*k/2);
+  stage.style.transform = 'translateY(' + Math.round(dy) + 'px) scale(' + k.toFixed(3) + ')';
+}
+
+function openDiy(){
+  $('fTitle').value = CONFIG.title;
+  $('fSub').value   = CONFIG.subtitle;
+  $('fSign').value  = CONFIG.signature;
+  $('fSize').value  = CONFIG.titleSize;
+  $('fSizeV').textContent = CONFIG.titleSize;
+  $('fFont').value = currentFontId;
+  updateFontState();
+  $('diyMask').style.display = 'flex';
+  $('stage').classList.add('editing');
+  layoutEditing();
+  frozen = 8;               // 定格在冰霜全亮、文字完整的状态，方便看效果
+}
+
+function closeDiy(restart){
+  $('diyMask').style.display = 'none';
+  $('stage').classList.remove('editing');
+  $('stage').style.transform = '';
+  if(restart){
+    startTime = performance.now();   // 从头播一遍完整动效
+    frozen = null;
+  } else {
+    startTime = performance.now() - 8000;  // 停在当前已亮起的画面
+    frozen = null;
+  }
+  lastTime = performance.now();
+}
+
+$('btnDiy').onclick = openDiy;
+$('fTitle').oninput = scheduleDiy;
+$('fSub').oninput   = scheduleDiy;
+$('fSign').oninput  = scheduleDiy;
+$('fSize').oninput  = scheduleDiy;
+
+/* ---------- 字体：下拉切换 + 上传字体文件 ---------- */
+(function initFontUI(){
+  var sel = $('fFont');
+  if(sel){
+    for(var i=0;i<FONT_OPTIONS.length;i++){
+      var o = document.createElement('option');
+      o.value = FONT_OPTIONS[i].id;
+      o.textContent = FONT_OPTIONS[i].label;
+      sel.appendChild(o);
+    }
+    sel.value = currentFontId;
+    sel.onchange = function(){ applyFont(sel.value); };
+  }
+
+  $('btnFontFile').onclick = function(){ $('fontInput').click(); };
+
+  $('fontInput').onchange = function(e){
+    var file = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if(!file) return;
+    var btn = $('btnFontFile');
+    btn.textContent = '读取中…';
+    var fr = new FileReader();
+    fr.onload = function(){
+      loadFontFromBuffer(fr.result).then(function(){
+        btn.textContent = '上传字体文件';
+        applyFont('hhby');
+        setTimeout(layoutEditing, 30);
+      }, function(err){
+        btn.textContent = '上传字体文件';
+        alert('字体加载失败：' + (err && err.message ? err.message : err) +
+              '\n\n请确认是 .ttf / .otf 单字体文件（.ttc 字体集合暂不支持）。');
+      });
+    };
+    fr.onerror = function(){ btn.textContent = '上传字体文件'; alert('文件读取失败'); };
+    fr.readAsArrayBuffer(file);
+  };
+})();
+
+$('diyCancel').onclick = function(){ closeDiy(false); };
+$('diyApply').onclick  = function(){ applyDiy(); closeDiy(true); };
+
+$('diyReset').onclick = function(){
+  CONFIG.title     = DEFAULTS.title;
+  CONFIG.subtitle  = DEFAULTS.subtitle;
+  CONFIG.signature = DEFAULTS.signature;
+  CONFIG.titleSize = DEFAULTS.titleSize;
+  $('fTitle').value = DEFAULTS.title;
+  $('fSub').value   = DEFAULTS.subtitle;
+  $('fSign').value  = DEFAULTS.signature;
+  $('fSize').value  = DEFAULTS.titleSize;
+  $('fSizeV').textContent = DEFAULTS.titleSize;
+  applyFont('hhby');
+};
+
+window.addEventListener('resize', layoutEditing);
+
+document.addEventListener('keydown', function(e){
+  if(e.key === 'Escape' && $('diyMask').style.display === 'flex') closeDiy(false);
+});
+
+/* ---------------------------- 交互 ---------------------------- */
+document.getElementById('btnReplay').onclick = function(){
+  startTime = performance.now(); lastTime = startTime; frozen = null;
+};
+document.getElementById('btnPng').onclick = function(){
+  var a = document.createElement('a');
+  a.download = '冬至将至-雪夜冰霜.png';
+  a.href = cv.toDataURL('image/png');
+  a.click();
+};
+document.getElementById('btnRec').onclick = function(){
+  var btn = document.getElementById('btnRec');
+  if(!window.MediaRecorder){ alert('当前浏览器不支持录制，请用 Chrome / Edge'); return; }
+  startTime = performance.now(); lastTime = startTime; frozen = null;
+  var stream = cv.captureStream(60);
+  var mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
+    ? 'video/webm;codecs=vp9' : 'video/webm';
+  var rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 12000000 });
+  var chunks = [];
+  rec.ondataavailable = function(e){ if(e.data.size) chunks.push(e.data); };
+  rec.onstop = function(){
+    var blob = new Blob(chunks, { type: 'video/webm' });
+    var a = document.createElement('a');
+    a.download = '冬至将至-雪夜冰霜.webm';
+    a.href = URL.createObjectURL(blob);
+    a.click();
+    btn.textContent = '录制 5s';
+  };
+  rec.start();
+  btn.textContent = '录制中…';
+  setTimeout(function(){ rec.stop(); }, 5000);
+};
+
+// 调试用：__seek(秒) 跳到某个时间点；__freeze() 定格
+window.__seek   = function(t){ startTime = performance.now() - t*1000; frozen = null; };
+window.__freeze = function(){ frozen = (performance.now() - startTime)/1000; };
+
+boot();
+</script>
+</body>
+</html>

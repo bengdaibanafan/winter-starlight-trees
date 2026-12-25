@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>冬日星穹集 · 兼容作品集</title>
+<style>
+  
+  * { box-sizing:border-box; }
+  html, body { margin:0; min-height:100%; background:#02050c; color:#f6edda; }
+  body {
+    font-family:"PingFang SC","Microsoft YaHei",sans-serif;
+    background:
+      radial-gradient(60% 45% at 50% 0%, rgba(120,170,230,.16), transparent 70%),
+      radial-gradient(50% 40% at 20% 90%, rgba(190,150,90,.10), transparent 70%),
+      #02050c;
+    overflow-x:hidden;
+  }
+  body::before {
+    content:""; position:fixed; inset:0; pointer-events:none; opacity:.55;
+    background-image:
+      radial-gradient(circle at 12% 18%, rgba(255,255,255,.85) 0 1px, transparent 2px),
+      radial-gradient(circle at 78% 8%, rgba(255,255,255,.55) 0 1px, transparent 2px),
+      radial-gradient(circle at 42% 28%, rgba(255,255,255,.35) 0 1px, transparent 2px),
+      radial-gradient(circle at 88% 48%, rgba(255,255,255,.5) 0 1px, transparent 2px),
+      radial-gradient(circle at 22% 62%, rgba(255,255,255,.35) 0 1px, transparent 2px),
+      radial-gradient(circle at 66% 78%, rgba(255,255,255,.4) 0 1px, transparent 2px);
+    background-size:420px 420px;
+    animation: drift 18s linear infinite;
+  }
+  @keyframes drift { to { background-position:420px 420px; } }
+  main { position:relative; width:min(1180px,92vw); margin:0 auto; padding:46px 0 54px; }
+  .top { display:flex; align-items:flex-end; justify-content:space-between; gap:20px; flex-wrap:wrap; margin-bottom:28px; }
+  .kicker { font-size:9px; letter-spacing:.42em; color:rgba(170,205,240,.48); margin:0 0 10px; }
+  h1 { margin:0; font:400 clamp(30px,5vw,54px)/1.15 "Songti SC",serif; letter-spacing:.08em; font-weight:400; }
+  h1 em { font-style:normal; color:#efd29a; }
+  .lede { max-width:440px; font-size:12px; line-height:2; color:rgba(205,225,246,.62); margin:14px 0 0; }
+  .actions { display:flex; gap:10px; flex-wrap:wrap; }
+  .actions a { display:inline-flex; align-items:center; gap:7px; padding:10px 16px; border:1px solid rgba(240,207,139,.35); border-radius:999px; color:#f7e7c6; text-decoration:none; font-size:11px; letter-spacing:.1em; background:rgba(7,14,26,.65); }
+  .actions a.gold { background:#d8b46b; border-color:#d8b46b; color:#171006; font-weight:600; }
+  .grid { display:grid; grid-template-columns:repeat(5,1fr); gap:13px; }
+  .card { position:relative; display:block; overflow:hidden; border:1px solid rgba(205,225,250,.12); border-radius:15px; background:rgba(7,14,25,.76); text-decoration:none; color:inherit; box-shadow:0 16px 40px rgba(0,0,0,.3); transition:transform .3s, border-color .3s, box-shadow .3s; }
+  .card:hover { transform:translateY(-5px); border-color:rgba(240,207,139,.55); box-shadow:0 24px 60px rgba(0,0,0,.5), 0 0 28px rgba(240,207,139,.12); }
+  .thumb { position:relative; aspect-ratio:16/10; overflow:hidden; background:#07101d; }
+  .thumb img { width:100%; height:100%; object-fit:cover; display:block; opacity:.88; transition:transform .7s, opacity .3s; }
+  .card:hover img { transform:scale(1.06); opacity:1; }
+  .thumb::after { content:""; position:absolute; inset:0; background:linear-gradient(180deg,transparent 40%,rgba(3,7,15,.65)); }
+  .badge { position:absolute; top:9px; left:10px; z-index:1; padding:4px 8px; border-radius:999px; border:1px solid rgba(240,207,139,.35); background:rgba(4,9,17,.6); color:#efd29a; font-size:8px; letter-spacing:.16em; backdrop-filter:blur(6px); }
+  .meta { padding:11px 12px 13px; }
+  .meta b { display:block; font:400 16px/1.2 "Songti SC",serif; letter-spacing:.06em; color:#fff6e5; }
+  .meta small { display:block; margin-top:6px; font-size:9px; line-height:1.5; color:rgba(185,210,235,.5); }
+  .arrow { position:absolute; right:11px; bottom:12px; color:rgba(240,207,139,.55); font-size:13px; }
+  footer { display:flex; justify-content:space-between; gap:16px; flex-wrap:wrap; margin-top:28px; padding-top:14px; border-top:1px solid rgba(205,225,250,.1); color:rgba(170,195,225,.38); font-size:9px; letter-spacing:.12em; line-height:1.8; }
+  .note { margin:20px 0 0; padding:12px 15px; border:1px solid rgba(205,225,250,.12); border-radius:11px; background:rgba(7,14,25,.55); color:rgba(200,220,245,.55); font-size:11px; line-height:1.9; }
+  .note b { color:#efd29a; font-weight:500; }
+  @media (max-width:980px) { .grid { grid-template-columns:repeat(3,1fr); } }
+  @media (max-width:640px) {
+    main { width:min(92vw,520px); padding-top:30px; }
+    .grid { grid-template-columns:repeat(2,1fr); gap:10px; }
+    h1 { font-size:34px; }
+    .meta b { font-size:14px; }
+    .meta small { font-size:8px; }
+    .lede { font-size:11px; }
+  }
+
+  .compat-back { margin: 0 0 12px; }
+  .compat-back a { color: rgba(240,207,139,.8); text-decoration: none; font-size: 11px; letter-spacing: .12em; border: 1px solid rgba(240,207,139,.3); padding: 7px 13px; border-radius: 999px; background: rgba(7,14,26,.6); }
+</style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <div>
+      <p class="kicker">WINTER STARLIGHT · LOCAL EDITION</p>
+      <h1>冬日星穹集 · <em>兼容作品集</em></h1>
+      <p class="lede">如果主场景无法加载，这里可以直接打开全部十件作品；不依赖主页面 3D 场景，也不需要 iframe。</p>
+    </div>
+    <div class="actions">
+      <a class="gold" href="./" target="_blank" rel="noopener">返回主场景</a>
+      <a href="shiguang/index.html">拾光手势版</a>
+    </div>
+    <p class="compat-back"><a href="./">← 返回主场景</a></p>
+  </header>
+  <section class="grid">
+      <a class="card" href="original/index.html?treeonly=1">
+        <div class="thumb"><img src="previews/original.webp" alt="最初 · 粒子树" loading="lazy"><span class="badge">青绿</span></div>
+        <div class="meta"><b>最初 · 粒子树</b><small>粒子树 · 3D 爱心 · 圣诞祝福</small></div>
+        <span class="arrow">↗</span>
+      </a>
+      <a class="card" href="starry.html">
+        <div class="thumb"><img src="previews/starry.webp" alt="星空序曲" loading="lazy"><span class="badge">星蓝</span></div>
+        <div class="meta"><b>星空序曲</b><small>整片星空为你闪烁</small></div>
+        <span class="arrow">↗</span>
+      </a>
+      <a class="card" href="winter-tree.html">
+        <div class="thumb"><img src="previews/winter-tree.webp" alt="冬夜星穹" loading="lazy"><span class="badge">彩绿</span></div>
+        <div class="meta"><b>冬夜星穹</b><small>粒子树 · 拆礼物 · 挂心愿</small></div>
+        <span class="arrow">↗</span>
+      </a>
+      <a class="card" href="winter-solstice.html">
+        <div class="thumb"><img src="previews/winter-solstice.webp" alt="冬至 · 冰霜" loading="lazy"><span class="badge">冰霜</span></div>
+        <div class="meta"><b>冬至 · 冰霜</b><small>雪夜 · 改字 · 导出</small></div>
+        <span class="arrow">↗</span>
+      </a>
+      <a class="card" href="luxury-tree.html">
+        <div class="thumb"><img src="previews/luxury-tree.webp" alt="金色 · 圣诞树" loading="lazy"><span class="badge">暖金</span></div>
+        <div class="meta"><b>金色 · 圣诞树</b><small>金色粒子 · 照片 · 书信</small></div>
+        <span class="arrow">↗</span>
+      </a>
+      <a class="card" href="seven-scenes.html">
+        <div class="thumb"><img src="previews/seven-scenes.webp" alt="七景 · 飞行" loading="lazy"><span class="badge">雪原</span></div>
+        <div class="meta"><b>七景 · 飞行</b><small>风过原野 · 七段场景</small></div>
+        <span class="arrow">↗</span>
+      </a>
+      <a class="card" href="blue-startrack.html">
+        <div class="thumb"><img src="previews/blue-startrack.webp" alt="蓝调 · 星轨" loading="lazy"><span class="badge">冰蓝</span></div>
+        <div class="meta"><b>蓝调 · 星轨</b><small>蓝色粒子树 · 原片运镜</small></div>
+        <span class="arrow">↗</span>
+      </a>
+      <a class="card" href="shiguang/index.html">
+        <div class="thumb"><img src="previews/shiguang.webp" alt="拾光 · 回忆" loading="lazy"><span class="badge">暖白</span></div>
+        <div class="meta"><b>拾光 · 回忆</b><small>照片球 · 手势 · 星光粒子</small></div>
+        <span class="arrow">↗</span>
+      </a>
+      <a class="card" href="white-christmas.html">
+        <div class="thumb"><img src="previews/white.webp" alt="极光 · 白树" loading="lazy"><span class="badge">极光白</span></div>
+        <div class="meta"><b>极光 · 白树</b><small>极光白树 · 单文件</small></div>
+        <span class="arrow">↗</span>
+      </a>
+      <a class="card" href="particle-tree.html">
+        <div class="thumb"><img src="previews/particle-tree.webp" alt="冰蓝 · 粒子树" loading="lazy"><span class="badge">冰蓝</span></div>
+        <div class="meta"><b>冰蓝 · 粒子树</b><small>50k 粒子 · 螺旋树 · 地面光环</small></div>
+        <span class="arrow">↗</span>
+      </a>
+  </section>
+  <p class="note"><b>说明：</b>兼容模式不加载主场景；「拾光 · 回忆」会直接打开自己的页面，摄像头手势需要允许摄像头。</p>
+  <footer><span>MADE OF LIGHT &amp; LITTLE MEMORIES</span><span>兼容模式 · 主场景加载失败时使用</span></footer>
+</main>
+</body>
+</html>
